@@ -3,22 +3,36 @@ import { supabase } from '../config/supabase';
 
 export const createOrganization = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { name } = req.body;
+    const { name, email, auth_id } = req.body;
     
     if (!name) {
       res.status(400).json({ error: 'Organization name is required' });
       return;
     }
 
-    const { data, error } = await supabase
+    const { data: orgData, error: orgError } = await supabase
       .from('organizations')
       .insert([{ name }])
       .select()
       .single();
 
-    if (error) throw error;
+    if (orgError) throw orgError;
 
-    res.status(201).json({ data });
+    // If email and auth_id are provided during signup, map user as OWNER
+    if (email && auth_id) {
+      const { error: userError } = await supabase
+        .from('users')
+        .insert([{
+          auth_id,
+          org_id: orgData.id,
+          email,
+          role: 'OWNER'
+        }]);
+
+      if (userError) throw userError;
+    }
+
+    res.status(201).json({ data: orgData });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
