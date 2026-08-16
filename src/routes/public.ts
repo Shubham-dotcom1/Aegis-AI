@@ -11,26 +11,13 @@ router.get('/dashboard-stats', async (req: Request, res: Response) => {
       success: true,
       data: {
         stats: {
-          totalRevenue: '$4,892,104.22',
-          automationRate: '99.8%',
-          activeClients: 24,
-          processedDocs: 12892,
-          pendingReviews: 1
+          totalRevenue: '$0.00',
+          automationRate: '0%',
+          activeClients: 0,
+          processedDocs: 0,
+          pendingReviews: 0
         },
-        recentDocs: [
-          {
-            client: 'Amazon Web Services',
-            type: 'Hosting & Infrastructure',
-            confidence: 99.9,
-            status: 'Verified'
-          },
-          {
-            client: 'DocuSign Inc.',
-            type: 'Software & SaaS Subscriptions',
-            confidence: 85.0,
-            status: 'Review'
-          }
-        ]
+        recentDocs: []
       }
     });
   } catch (err: any) {

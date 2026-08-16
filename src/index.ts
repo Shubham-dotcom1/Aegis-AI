@@ -13,8 +13,11 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 
+import path from 'path';
+
 // Routes
 app.use('/api/v1', apiRoutes);
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Start Cron Jobs
 startReminderCron();

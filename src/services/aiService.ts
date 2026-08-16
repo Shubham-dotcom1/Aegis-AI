@@ -60,3 +60,30 @@ export const classifyDocument = async (base64Data: string, mimeType: string): Pr
     return { documentType: 'Unknown', confidence: 0 };
   }
 };
+
+export const processCommand = async (prompt: string): Promise<string> => {
+  try {
+    const systemPrompt = `
+      You are Aegis AI, an elite finance operating system co-pilot designed exclusively for fintech firms, financial management, quant firms, and hedge funds.
+      Your ONLY purpose is to assist users within these highly specialized financial domains with their ledgers, compliance, quantitative workflows, and enterprise finance management.
+      
+      STRICT RULES:
+      1. You MUST NOT answer any questions or perform any tasks unrelated to fintech, financial management, quant firms, hedge funds, or this application's features.
+      2. If a user asks about anything outside of this specialized scope (e.g., general coding, lifestyle, basic knowledge, recipes, weather), you MUST refuse and politely remind them that you are an exclusive finance OS co-pilot for specialized financial institutions.
+      3. Respond in a highly professional, concise, and analytical tone appropriate for institutional finance.
+      4. Do not output markdown code blocks wrapping the entire response unless formatting a specific table or data structure.
+    `;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.5-flash',
+      contents: [
+        { role: 'user', parts: [{ text: systemPrompt + '\n\nUser Request:\n' + prompt }] }
+      ]
+    });
+
+    return response.text || 'I encountered an error processing your request.';
+  } catch (error) {
+    console.error('Error processing command with Gemini:', error);
+    return 'I am currently unable to process commands due to a system error.';
+  }
+};

@@ -52,3 +52,39 @@ export const getOrganizations = async (req: Request, res: Response): Promise<voi
     res.status(500).json({ error: error.message });
   }
 };
+
+export const deleteOrganization = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    
+    const { error } = await supabase
+      .from('organizations')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+
+    res.status(200).json({ message: 'Organization deleted successfully' });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const updateOrganization = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    
+    const { data, error } = await supabase
+      .from('organizations')
+      .update(req.body)
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    res.status(200).json({ data });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+};
