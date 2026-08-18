@@ -137,8 +137,20 @@ export const uploadInvoice = async (req: Request, res: Response): Promise<void> 
         ],
         config: {
           responseMimeType: 'application/json',
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              invoice_number: { type: "STRING" },
+              vendor_name: { type: "STRING" },
+              invoice_date: { type: "STRING" },
+              due_date: { type: "STRING" },
+              gst_amount: { type: "NUMBER" },
+              total_amount: { type: "NUMBER" }
+            }
+          }
         }
       });
+      console.log('Raw Gemini Output:', response.text);
       extractedData = JSON.parse(response.text || '{}');
     } catch (e: any) {
       console.error('Gemini API Error (fallback to mock):', e.message);
