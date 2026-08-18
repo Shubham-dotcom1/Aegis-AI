@@ -236,11 +236,11 @@ VALUES ('documents', 'documents', true)
 ON CONFLICT (id) DO NOTHING;
 
 -- Create Public Access Policy for Documents Bucket
-CREATE POLICY "Public Access" 
+CREATE POLICY "Public Access for Documents" 
 ON storage.objects FOR SELECT 
 USING (bucket_id = 'documents');
 
-CREATE POLICY "Authenticated Insert" 
+CREATE POLICY "Authenticated Insert for Documents" 
 ON storage.objects FOR INSERT 
 TO authenticated
 WITH CHECK (bucket_id = 'documents');
