@@ -108,16 +108,17 @@ export const uploadInvoice = async (req: Request, res: Response): Promise<void> 
 
     // Call Gemini to extract invoice data
     const prompt = `
-      Extract the following details from this invoice document.
-      Return the output as strict JSON with exactly these keys:
-      - invoice_number (string, if not found use "UNKNOWN")
-      - vendor_name (string)
-      - invoice_date (YYYY-MM-DD string, or null)
-      - due_date (YYYY-MM-DD string, or null)
-      - gst_amount (number)
-      - total_amount (number)
+      You are an expert AI accounting assistant. Extract the following details from this invoice document accurately.
       
-      Do not include any markdown blocks or other text, just the raw JSON object.
+      RULES:
+      - invoice_number: The primary invoice or bill number (string). Use "UNKNOWN" if not found.
+      - vendor_name: The name of the company issuing the invoice. Do NOT include their GSTIN, address, or phone numbers in this field.
+      - invoice_date: The date the invoice was issued (format YYYY-MM-DD). If not found, use null.
+      - due_date: The payment due date (format YYYY-MM-DD). If not found, use null.
+      - gst_amount: The total tax amount (sum of CGST, SGST, IGST, or GST). Must be a number (e.g. 15.50). If no tax, use 0.
+      - total_amount: The final grand total amount including taxes. Must be a number.
+      
+      Return the output as strict JSON. Do not include any markdown blocks.
     `;
 
     let extractedData;
