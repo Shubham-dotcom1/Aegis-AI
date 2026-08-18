@@ -114,7 +114,7 @@ export const uploadInvoice = async (req: Request, res: Response): Promise<void> 
       - vendor_name: The name of the company issuing the invoice. Do NOT include their GSTIN, address, or phone numbers in this field.
       - invoice_date: The date the invoice was issued (format YYYY-MM-DD). If not found, use null.
       - due_date: The payment due date (format YYYY-MM-DD). If not found, use null.
-      - gst_amount: The total tax amount (sum of CGST, SGST, IGST, or GST). Must be a number (e.g. 15.50). If no tax, use 0.
+      - gst_amount: The total tax amount. You MUST calculate the sum of all CGST, SGST, IGST, and any other "Tax Amount" listed on the invoice. Do not miss the tax columns at the bottom. Must be a number (e.g. 15.50). If absolutely no tax is found, use 0.
       - total_amount: The final grand total amount including taxes. Must be a number.
       
       Return the output as strict JSON. Do not include any markdown blocks.
