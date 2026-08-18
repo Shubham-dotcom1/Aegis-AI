@@ -214,3 +214,18 @@ VALUES
 ('00000000-0000-0000-0000-000000000000', 'Invoice Auto-Matched', 'System', 'AWS Invoice #8842', 'low', 'Aug 4, 2026 12:40 PM'),
 ('00000000-0000-0000-0000-000000000000', 'Permission Change', 'Admin', 'Role: Junior Accountant', 'high', 'Aug 4, 2026 10:00 AM')
 ON CONFLICT DO NOTHING;
+
+-- Create Storage Bucket for Invoices
+INSERT INTO storage.buckets (id, name, public) 
+VALUES ('invoices', 'invoices', true) 
+ON CONFLICT (id) DO NOTHING;
+
+-- Create Public Access Policy for Invoices Bucket
+CREATE POLICY "Public Access" 
+ON storage.objects FOR SELECT 
+USING (bucket_id = 'invoices');
+
+CREATE POLICY "Authenticated Insert" 
+ON storage.objects FOR INSERT 
+TO authenticated
+WITH CHECK (bucket_id = 'invoices');

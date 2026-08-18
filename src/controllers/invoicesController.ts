@@ -77,9 +77,34 @@ export const uploadInvoice = async (req: Request, res: Response): Promise<void> 
       return;
     }
 
-    const filePath = req.file.path;
     const mimeType = req.file.mimetype;
-    const base64Data = fs.readFileSync(filePath).toString('base64');
+    const fileBuffer = req.file.buffer;
+    const base64Data = fileBuffer.toString('base64');
+    
+    // Generate unique filename
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const fileName = `${uniqueSuffix}-${req.file.originalname}`;
+    
+    // Upload file to Supabase Storage
+    const { data: storageData, error: storageError } = await supabase
+      .storage
+      .from('invoices')
+      .upload(fileName, fileBuffer, {
+        contentType: mimeType,
+        upsert: false
+      });
+
+    if (storageError) {
+      throw new Error(`Failed to upload to Supabase Storage: ${storageError.message}`);
+    }
+
+    // Retrieve the public URL for the uploaded file
+    const { data: publicUrlData } = supabase
+      .storage
+      .from('invoices')
+      .getPublicUrl(fileName);
+      
+    const fileUrl = publicUrlData.publicUrl;
 
     // Call Gemini to extract invoice data
     const prompt = `
@@ -129,7 +154,7 @@ export const uploadInvoice = async (req: Request, res: Response): Promise<void> 
       };
     }
 
-    const storageFlag = `storage_path:${req.file.filename}`;
+    const storageFlag = `storage_url:${fileUrl}`;
 
     // Insert into DB
     const { data, error } = await supabase
