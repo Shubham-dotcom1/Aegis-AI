@@ -60,7 +60,6 @@ export const deleteInvoice = async (req: Request, res: Response): Promise<void> 
   }
 };
 
-import fs from 'fs';
 import { ai } from '../config/ai';
 
 export const uploadInvoice = async (req: Request, res: Response): Promise<void> => {

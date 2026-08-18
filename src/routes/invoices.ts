@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import multer from 'multer';
-import path from 'path';
 import { getInvoices, createInvoice, deleteInvoice, uploadInvoice } from '../controllers/invoicesController';
 import { requireAuth } from '../middleware/auth';
 

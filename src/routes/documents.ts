@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import multer from 'multer';
-import path from 'path';
 import { getDocuments, uploadDocument, deleteDocument } from '../controllers/documentsController';
 import { requireAuth } from '../middleware/auth';
 
