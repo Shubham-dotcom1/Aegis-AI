@@ -31,7 +31,31 @@ export const uploadDocument = async (req: Request, res: Response): Promise<void>
     
     // Get physical file if available (multer)
     const file = req.file;
-    const actualFilename = file ? file.filename : `mock_${Date.now()}.pdf`;
+    let fileUrl = '';
+    
+    if (file) {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      const fileName = `${uniqueSuffix}-${file.originalname}`;
+      
+      const { error: storageError } = await supabase.storage
+        .from('documents')
+        .upload(fileName, file.buffer, {
+          contentType: file.mimetype,
+          upsert: false
+        });
+
+      if (storageError) {
+        throw new Error(`Failed to upload to Supabase: ${storageError.message}`);
+      }
+
+      const { data: publicUrlData } = supabase.storage
+        .from('documents')
+        .getPublicUrl(fileName);
+        
+      fileUrl = publicUrlData.publicUrl;
+    } else {
+      fileUrl = `mock_${Date.now()}.pdf`;
+    }
     
     // If no client provided, just fetch the first client for the org to link the document to.
     let targetClientId = client_id;
@@ -63,7 +87,7 @@ export const uploadDocument = async (req: Request, res: Response): Promise<void>
       .from('documents')
       .insert([{
         client_id: targetClientId,
-        storage_path: `uploads/${actualFilename}`,
+        storage_path: fileUrl,
         document_type: document_type || 'other',
         ai_confidence_score: Math.floor(Math.random() * 20) + 80, // Random confidence 80-100
         uploaded_by: 'user'

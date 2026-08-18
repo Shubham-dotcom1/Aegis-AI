@@ -229,3 +229,18 @@ CREATE POLICY "Authenticated Insert"
 ON storage.objects FOR INSERT 
 TO authenticated
 WITH CHECK (bucket_id = 'invoices');
+
+-- Create Storage Bucket for Documents
+INSERT INTO storage.buckets (id, name, public) 
+VALUES ('documents', 'documents', true) 
+ON CONFLICT (id) DO NOTHING;
+
+-- Create Public Access Policy for Documents Bucket
+CREATE POLICY "Public Access" 
+ON storage.objects FOR SELECT 
+USING (bucket_id = 'documents');
+
+CREATE POLICY "Authenticated Insert" 
+ON storage.objects FOR INSERT 
+TO authenticated
+WITH CHECK (bucket_id = 'documents');
