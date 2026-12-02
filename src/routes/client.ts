@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { createClient, getClient, getClients, updateClient, deleteClient } from '../controllers/clientController';
+import { requireAuth } from '../middleware/auth';
 
 const router = Router();
+router.use(requireAuth);
 
 router.post('/', createClient);
 router.get('/', getClients);

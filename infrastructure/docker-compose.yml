@@ -1,0 +1,76 @@
+services:
+  ocr-service:
+    build:
+      context: ../ocr-service
+      dockerfile: Dockerfile
+    container_name: aegis-ocr-service
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      OCR_API_KEY: ${OCR_API_KEY:-change-me-local-ocr-key}
+      OCR_DEVICE: ${OCR_DEVICE:-cpu}
+      CPU_THREADS: ${CPU_THREADS:-2}
+      MAX_CONCURRENT_OCR_JOBS: ${MAX_CONCURRENT_OCR_JOBS:-1}
+      MAX_PDF_PAGES: ${MAX_PDF_PAGES:-100}
+      MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-25}
+      DET_MODEL_NAME: ${DET_MODEL_NAME:-PP-OCRv5_mobile_det}
+      REC_MODEL_NAME: ${REC_MODEL_NAME:-PP-OCRv5_mobile_rec}
+      ENABLE_DOC_ORIENTATION: ${ENABLE_DOC_ORIENTATION:-false}
+      ENABLE_DOC_UNWARPING: ${ENABLE_DOC_UNWARPING:-false}
+      ENABLE_TEXTLINE_ORIENTATION: ${ENABLE_TEXTLINE_ORIENTATION:-false}
+      WARMUP_ON_STARTUP: ${WARMUP_ON_STARTUP:-true}
+    volumes:
+      - paddle_models:/home/appuser/.paddlex
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: "2.0"
+
+  backend:
+    build:
+      context: ..
+      dockerfile: Dockerfile.backend
+    container_name: aegis-backend
+    restart: unless-stopped
+    depends_on:
+      - ocr-service
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+      JWT_SECRET: ${JWT_SECRET}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH}
+      OCR_SERVICE_URL: http://ocr-service:8000
+      OCR_API_KEY: ${OCR_API_KEY:-change-me-local-ocr-key}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_ENABLED: ${GEMINI_ENABLED:-true}
+      GEMINI_FREE_TIER_MODE: ${GEMINI_FREE_TIER_MODE:-true}
+      GEMINI_ALLOW_SENSITIVE_DOCUMENTS: ${GEMINI_ALLOW_SENSITIVE_DOCUMENTS:-false}
+      GEMINI_MODEL_FAST: ${GEMINI_MODEL_FAST:-gemini-3.5-flash-lite}
+      GEMINI_MODEL_EXTRACT: ${GEMINI_MODEL_EXTRACT:-gemini-3.5-flash}
+      GEMINI_DAILY_MAX_REQUESTS: ${GEMINI_DAILY_MAX_REQUESTS:-200}
+      GEMINI_MONTHLY_MAX_REQUESTS: ${GEMINI_MONTHLY_MAX_REQUESTS:-3000}
+      QUEUE_PROVIDER: ${QUEUE_PROVIDER:-postgres}
+      REDIS_ENABLED: ${REDIS_ENABLED:-false}
+      OCR_CACHE_ENABLED: ${OCR_CACHE_ENABLED:-true}
+      MAX_PDF_PAGES: ${MAX_PDF_PAGES:-100}
+      MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-25}
+
+  # Optional local Valkey (Redis-compatible) cache/queue — enable only with: docker compose --profile valkey up
+  valkey:
+    image: valkey/valkey:8.0-alpine
+    profiles: ["valkey"]
+    container_name: aegis-valkey
+    restart: unless-stopped
+    command: valkey-server --maxmemory 128mb --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+
+volumes:
+  paddle_models:

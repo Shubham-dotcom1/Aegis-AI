@@ -196,25 +196,7 @@ CREATE TABLE IF NOT EXISTS public.audit_logs (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- Dummy Data Inserts
-INSERT INTO public.workflows (org_id, name, "desc", icon, status, runs, success_rate, last_run, steps)
-VALUES 
-('00000000-0000-0000-0000-000000000000', 'Email Ingestion Pipeline', 'Auto-fetch client emails, extract attachments', 'Mail', 'active', 1284, 99.6, '2 min ago', '["Fetch Inbox", "Extract Attachments", "Classify", "Route"]'),
-('00000000-0000-0000-0000-000000000000', 'Document OCR', 'AI-powered extraction of fields', 'FileSearch', 'active', 892, 98.2, '5 min ago', '["Scan", "Extract", "Score", "Human-in-Loop"]')
-ON CONFLICT DO NOTHING;
-
-INSERT INTO public.integrations (org_id, name, type, status, last_sync, entities, icon)
-VALUES
-('00000000-0000-0000-0000-000000000000', 'QuickBooks Online', 'Accounting ERP', 'connected', '2 min ago', '4,821 entries', '📗'),
-('00000000-0000-0000-0000-000000000000', 'Stripe', 'Payment Gateway', 'connected', '1 min ago', '12,450 transactions', '💳')
-ON CONFLICT DO NOTHING;
-
-INSERT INTO public.audit_logs (org_id, action, "user", entity, risk, timestamp)
-VALUES
-('00000000-0000-0000-0000-000000000000', 'Invoice Auto-Matched', 'System', 'AWS Invoice #8842', 'low', 'Aug 4, 2026 12:40 PM'),
-('00000000-0000-0000-0000-000000000000', 'Permission Change', 'Admin', 'Role: Junior Accountant', 'high', 'Aug 4, 2026 10:00 AM')
-ON CONFLICT DO NOTHING;
-
+-- Storage Buckets & Policies
 -- Create Storage Bucket for Invoices
 INSERT INTO storage.buckets (id, name, public) 
 VALUES ('invoices', 'invoices', true) 

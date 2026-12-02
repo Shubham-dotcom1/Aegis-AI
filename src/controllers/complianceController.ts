@@ -3,12 +3,12 @@ import { supabase } from '../config/supabase';
 
 export const getAuditLogs = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { org_id } = req.query;
-    
-    let query = supabase.from('audit_logs').select('*');
-    if (org_id) query = query.eq('org_id', org_id);
-    
-    const { data, error } = await query.order('created_at', { ascending: false });
+    const orgId = req.user!.orgId;
+    const { data, error } = await supabase
+      .from('audit_logs')
+      .select('*')
+      .eq('org_id', orgId)
+      .order('created_at', { ascending: false });
 
     if (error) throw error;
 

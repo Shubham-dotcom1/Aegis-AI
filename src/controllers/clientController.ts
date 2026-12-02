@@ -3,16 +3,25 @@ import { supabase } from '../config/supabase';
 
 export const createClient = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { org_id, name, email } = req.body;
-    
-    if (!org_id || !name || !email) {
-      res.status(400).json({ error: 'org_id, name, and email are required' });
+    const orgId = req.user!.orgId;
+    const { name, email, phone, industry, location, status, company_name } = req.body;
+
+    if (!name || !email) {
+      res.status(400).json({ error: 'name and email are required' });
       return;
     }
 
     const { data, error } = await supabase
       .from('clients')
-      .insert([{ org_id, name, email }])
+      .insert([{
+        org_id: orgId,
+        name: company_name || name,
+        email,
+        phone: phone || null,
+        industry: industry || 'General',
+        location: location || null,
+        status: status || 'active'
+      }])
       .select()
       .single();
 
@@ -26,14 +35,13 @@ export const createClient = async (req: Request, res: Response): Promise<void> =
 
 export const getClients = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { org_id } = req.query;
-    
-    let query = supabase.from('clients').select('*');
-    if (org_id) {
-      query = query.eq('org_id', org_id);
-    }
-    
-    const { data, error } = await query.order('created_at', { ascending: false });
+    const orgId = req.user!.orgId;
+
+    const { data, error } = await supabase
+      .from('clients')
+      .select('*')
+      .eq('org_id', orgId)
+      .order('created_at', { ascending: false });
 
     if (error) throw error;
 
@@ -45,12 +53,14 @@ export const getClients = async (req: Request, res: Response): Promise<void> => 
 
 export const getClient = async (req: Request, res: Response): Promise<void> => {
   try {
+    const orgId = req.user!.orgId;
     const { id } = req.params;
-    
+
     const { data, error } = await supabase
       .from('clients')
       .select('*')
       .eq('id', id)
+      .eq('org_id', orgId)
       .single();
 
     if (error) throw error;
@@ -67,12 +77,15 @@ export const getClient = async (req: Request, res: Response): Promise<void> => {
 
 export const updateClient = async (req: Request, res: Response): Promise<void> => {
   try {
+    const orgId = req.user!.orgId;
     const { id } = req.params;
-    
+    const { org_id: _ignored, ...updates } = req.body;
+
     const { data, error } = await supabase
       .from('clients')
-      .update(req.body)
+      .update(updates)
       .eq('id', id)
+      .eq('org_id', orgId)
       .select()
       .single();
 
@@ -86,12 +99,14 @@ export const updateClient = async (req: Request, res: Response): Promise<void> =
 
 export const deleteClient = async (req: Request, res: Response): Promise<void> => {
   try {
+    const orgId = req.user!.orgId;
     const { id } = req.params;
-    
+
     const { error } = await supabase
       .from('clients')
       .delete()
-      .eq('id', id);
+      .eq('id', id)
+      .eq('org_id', orgId);
 
     if (error) throw error;
 
