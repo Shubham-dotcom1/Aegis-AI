@@ -14,6 +14,9 @@ build/
 coverage/
 *.tsbuildinfo
 *.local
+*.pid
+.vercel/
+.azure/
 
 # Environment & Secrets (NEVER commit secrets or keys)
 .env
@@ -35,8 +38,11 @@ venv/
 *.py[cod]
 **/.pytest_cache/
 ocr-service/tmp/
+ocr-service/.coverage
+htmlcov/
 .paddlex/
 tests/fixtures/
+test.pdf
 
 # Uploaded Files & Scratch Artifacts
 uploads/

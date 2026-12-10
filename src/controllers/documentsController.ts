@@ -18,6 +18,8 @@ import {
   removeStorageObject,
   uploadDeduplicatedFile,
 } from '../utils/storageHelper';
+import { deleteDocumentRagIndex, enqueueRagIndexingJob } from '../ai/rag/indexer';
+import { bumpOrgDataVersion } from '../ai/cache';
 
 const ALLOWED_UPLOAD_MIMES = new Set([
   'application/pdf',
@@ -416,7 +418,14 @@ export const uploadDocument = async (req: Request, res: Response): Promise<void>
         documentId: data.id,
         ocrResult: ocrResultForPages,
       });
+      await enqueueRagIndexingJob({
+        orgId,
+        documentId: data.id,
+        contentHash: fileHash,
+        documentName: file.originalname,
+      });
     }
+    await bumpOrgDataVersion(orgId, 'doc');
 
     res.status(201).json({
       data,
@@ -463,8 +472,10 @@ export const deleteDocument = async (req: Request, res: Response): Promise<void>
       return;
     }
 
-    const { error } = await supabase.from('documents').delete().eq('id', id);
+    const { error } = await supabase.from('documents').delete().eq('id', String(id));
     if (error) throw error;
+
+    await deleteDocumentRagIndex({ orgId, documentId: String(id) });
 
     const storageRef = doc.storage_key || doc.storage_path;
     if (storageRef) {

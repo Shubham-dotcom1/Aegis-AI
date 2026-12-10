@@ -10,6 +10,7 @@ import {
   downloadAndVerifyStorageObject,
   resolveReadableSignedUrl,
 } from '../services/extraction/storageService';
+import { enqueueRagIndexingJob, indexDocumentForRag } from '../ai/rag/indexer';
 
 let workerTimer: NodeJS.Timeout | null = null;
 let workerBusy = false;
@@ -20,8 +21,8 @@ const processNextQueuedJob = async () => {
   workerBusy = true;
 
   try {
-    // Priority order: interactive uploads BEFORE bulk PDFs
-    for (const queueName of ['ocr-interactive', 'ocr-bulk'] as const) {
+    // Priority order: interactive uploads BEFORE bulk PDFs and background RAG indexing
+    for (const queueName of ['ocr-interactive', 'ocr-bulk', 'rag-indexing'] as const) {
       const nowIso = new Date().toISOString();
       const { data: candidate, error } = await supabase
         .from('processing_jobs')
@@ -56,6 +57,23 @@ const processNextQueuedJob = async () => {
 
       try {
         const payload = claimed.payload || {};
+
+        if (queueName === 'rag-indexing') {
+          const idxResult = await indexDocumentForRag({
+            orgId: claimed.org_id,
+            documentId: claimed.document_id,
+            documentName: String(payload.documentName || 'Document'),
+          });
+
+          await updateJobProgress({
+            jobId: claimed.id,
+            status: idxResult.status === 'FAILED' ? 'FAILED' : 'VERIFIED_DRAFT',
+            progress: 100,
+            resultSummary: idxResult,
+          });
+          break;
+        }
+
         const bucket = payload.bucket === 'invoices' ? 'invoices' : 'documents';
         const objectKey = String(payload.objectKey || '');
         const expectedHash = String(payload.fileHash || '');
@@ -83,6 +101,12 @@ const processNextQueuedJob = async () => {
             orgId: claimed.org_id,
             documentId: claimed.document_id,
             ocrResult: pipeline.ocr_result,
+          });
+          await enqueueRagIndexingJob({
+            orgId: claimed.org_id,
+            documentId: claimed.document_id,
+            contentHash: actualSha256,
+            documentName: String(payload.filename || 'Document'),
           });
         }
 

@@ -8,6 +8,7 @@ import {
   uploadInvoice,
 } from '../controllers/invoicesController';
 import { requireAuth } from '../middleware/auth';
+import { requirePermission } from '../middleware/rbac';
 
 const router = Router();
 
@@ -22,10 +23,10 @@ const upload = multer({
 
 router.use(requireAuth);
 
-router.get('/', getInvoices);
-router.post('/', createInvoice);
-router.post('/upload', upload.single('file'), uploadInvoice);
-router.patch('/:id/review', reviewInvoice);
-router.delete('/:id', deleteInvoice);
+router.get('/', requirePermission('invoices.read'), getInvoices);
+router.post('/', requirePermission('invoices.create'), createInvoice);
+router.post('/upload', requirePermission('invoices.create'), upload.single('file'), uploadInvoice);
+router.patch('/:id/review', requirePermission('invoices.create'), reviewInvoice);
+router.delete('/:id', requirePermission('invoices.create'), deleteInvoice);
 
 export default router;

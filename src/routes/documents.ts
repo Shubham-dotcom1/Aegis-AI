@@ -11,6 +11,7 @@ import {
   uploadDocument,
 } from '../controllers/documentsController';
 import { requireAuth } from '../middleware/auth';
+import { requirePermission } from '../middleware/rbac';
 
 const router = Router();
 
@@ -25,13 +26,13 @@ const upload = multer({
 
 router.use(requireAuth);
 
-router.post('/check-hash', checkDocumentHash);
-router.post('/signed-upload', createSignedDocumentUpload);
-router.post('/finalize-upload', finalizeSignedUpload);
-router.get('/jobs/:jobId', getDocumentJobStatus);
-router.get('/:id/signed-url', getSignedDocumentUrl);
-router.get('/', getDocuments);
-router.post('/', upload.single('file'), uploadDocument);
-router.delete('/:id', deleteDocument);
+router.post('/check-hash', requirePermission('documents.read'), checkDocumentHash);
+router.post('/signed-upload', requirePermission('documents.upload'), createSignedDocumentUpload);
+router.post('/finalize-upload', requirePermission('documents.upload'), finalizeSignedUpload);
+router.get('/jobs/:jobId', requirePermission('documents.read'), getDocumentJobStatus);
+router.get('/:id/signed-url', requirePermission('documents.read'), getSignedDocumentUrl);
+router.get('/', requirePermission('documents.read'), getDocuments);
+router.post('/', requirePermission('documents.upload'), upload.single('file'), uploadDocument);
+router.delete('/:id', requirePermission('documents.delete'), deleteDocument);
 
 export default router;

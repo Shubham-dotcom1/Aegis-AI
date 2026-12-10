@@ -3,14 +3,13 @@ import { supabase } from '../config/supabase';
 import { authClient, implicitAuthClient, Role } from '../middleware/auth';
 import { hashPassword, verifyPassword, signJwt, verifyJwt } from '../utils/security';
 
-const ALLOWED_OAUTH_PROVIDERS = new Set(['google', 'github', 'azure', 'facebook', 'linkedin_oidc']);
+const ALLOWED_OAUTH_PROVIDERS = new Set(['google', 'azure']);
 const DEFAULT_ADMIN_ORG_ID = process.env.DEFAULT_ORG_ID || '33b1b855-8da9-4ffb-aaf2-7e1d750975f7';
 const pendingWorkspaceProvisions = new Map<string, Promise<any>>();
 
 const normalizeProvider = (raw: string): string | null => {
   const lower = (raw || '').trim().toLowerCase();
   if (lower === 'microsoft') return 'azure';
-  if (lower === 'linkedin') return 'linkedin_oidc';
   return ALLOWED_OAUTH_PROVIDERS.has(lower) ? lower : null;
 };
 

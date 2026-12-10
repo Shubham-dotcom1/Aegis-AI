@@ -3,9 +3,9 @@ import { supabase } from '../config/supabase';
 
 export const getAnalytics = async (req: Request, res: Response): Promise<void> => {
   try {
-    const orgId = req.user?.orgId || (req.query.org_id as string);
+    const orgId = req.user?.orgId;
     if (!orgId) {
-      res.status(400).json({ error: 'org_id is required' });
+      res.status(401).json({ error: 'Authenticated organization context is required' });
       return;
     }
 

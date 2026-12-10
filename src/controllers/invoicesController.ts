@@ -13,6 +13,7 @@ import {
   removeStorageObject,
   uploadDeduplicatedFile,
 } from '../utils/storageHelper';
+import { bumpOrgDataVersion } from '../ai/cache';
 
 const ALLOWED_INVOICE_MIMES = new Set([
   'application/pdf',
@@ -137,6 +138,7 @@ export const createInvoice = async (req: Request, res: Response): Promise<void> 
 
     if (error) throw error;
 
+    await bumpOrgDataVersion(orgId, 'ws');
     res.status(201).json({ data });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -215,6 +217,7 @@ export const reviewInvoice = async (req: Request, res: Response): Promise<void> 
       .single();
 
     if (updErr) throw updErr;
+    await bumpOrgDataVersion(orgId, 'ws');
     res.status(200).json({ data: updated, corrections_logged: auditEntries.length });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -236,6 +239,7 @@ export const deleteInvoice = async (req: Request, res: Response): Promise<void> 
     const { error } = await supabase.from('invoices').delete().eq('id', id).eq('org_id', orgId);
 
     if (error) throw error;
+    await bumpOrgDataVersion(orgId, 'ws');
 
     const flags = Array.isArray(existingInv?.flags) ? existingInv.flags : [];
     const keysToCheck = new Set<string>();
@@ -416,6 +420,7 @@ export const uploadInvoice = async (req: Request, res: Response): Promise<void> 
       storageUrlForLegacyFlags: upload.publicUrl,
       pipeline: pipelineResult,
     });
+    await bumpOrgDataVersion(orgId, 'ws');
 
     res.status(201).json({
       data: savedInvoice,

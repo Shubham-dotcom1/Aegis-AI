@@ -1,7 +1,7 @@
 import { supabase } from '../config/supabase';
 import { ExtractionStatus } from '../types/extraction';
 
-export type QueueName = 'ocr-interactive' | 'ocr-bulk' | 'gemini-extraction';
+export type QueueName = 'ocr-interactive' | 'ocr-bulk' | 'gemini-extraction' | 'rag-indexing';
 
 export interface EnqueueJobParams {
   orgId: string;
