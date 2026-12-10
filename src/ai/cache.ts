@@ -88,6 +88,7 @@ export const buildRagRetrievalCacheKey = (params: {
 
 export const buildAiResponseCacheKey = (params: {
   orgId: string;
+  userId?: string;
   role: string | undefined;
   wsVersion: number;
   docVersion: number;
@@ -102,6 +103,7 @@ export const buildAiResponseCacheKey = (params: {
   const digest = sha256Hex(
     [
       params.orgId,
+      params.userId || 'anon',
       permScope,
       `ws:${params.wsVersion}`,
       `doc:${params.docVersion}`,

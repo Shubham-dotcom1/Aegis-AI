@@ -130,10 +130,12 @@ export const handleCommand = async (req: Request, res: Response): Promise<void> 
 export const getHistory = async (req: Request, res: Response): Promise<void> => {
   try {
     const orgId = req.user!.orgId;
+    const userId = req.user!.id;
     const { data, error } = await supabase
       .from('ai_command_history')
       .select('*')
       .eq('org_id', orgId)
+      .eq('user_id', userId)
       .order('created_at', { ascending: false })
       .limit(100);
 
@@ -147,6 +149,7 @@ export const getHistory = async (req: Request, res: Response): Promise<void> => 
 export const deleteHistoryItem = async (req: Request, res: Response): Promise<void> => {
   try {
     const orgId = req.user!.orgId;
+    const userId = req.user!.id;
     const { id } = req.params;
     if (!id) {
       res.status(400).json({ error: 'History id is required' });
@@ -157,7 +160,8 @@ export const deleteHistoryItem = async (req: Request, res: Response): Promise<vo
       .from('ai_command_history')
       .delete()
       .eq('org_id', orgId)
-      .eq('id', id);
+      .eq('user_id', userId)
+      .eq('id', String(id));
 
     if (error) throw error;
     res.status(200).json({ success: true });
@@ -169,10 +173,12 @@ export const deleteHistoryItem = async (req: Request, res: Response): Promise<vo
 export const clearHistory = async (req: Request, res: Response): Promise<void> => {
   try {
     const orgId = req.user!.orgId;
+    const userId = req.user!.id;
     const { error } = await supabase
       .from('ai_command_history')
       .delete()
-      .eq('org_id', orgId);
+      .eq('org_id', orgId)
+      .eq('user_id', userId);
 
     if (error) throw error;
     res.status(200).json({ success: true });

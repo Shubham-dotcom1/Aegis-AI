@@ -287,7 +287,7 @@ export const runAICommand = async (
     throw new AIProviderError('Insufficient permissions for AI assistant.', 'AUTH_ERROR', 403);
   }
 
-  const validation = validateChatInput(input.prompt);
+  const validation = validateChatInput(input.prompt, input.user?.orgId);
   if (!validation.ok) {
     logAiEvent('warn', 'ai.command.guardrail_blocked', {
       correlationId,
@@ -384,6 +384,7 @@ export const runAICommand = async (
     const { wsVersion, docVersion } = await cache.getVersions(orgId);
     responseCacheKey = buildAiResponseCacheKey({
       orgId,
+      userId: input.user?.id,
       role: input.user?.role,
       wsVersion,
       docVersion,

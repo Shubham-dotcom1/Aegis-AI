@@ -8,17 +8,17 @@ AI-powered Finance, Accounting, Document Intelligence, and CRM operating backend
 
 - **Multi-Tenant Auth & Unified RBAC (`src/controllers/`, `src/middleware/`, `src/utils/security.ts`)**
   - Strict organization isolation (`org_id` scoping from verified auth claims + PostgreSQL RLS).
-  - Public normal-user auth (`/api/v1/auth/*`): Email + Password (`scrypt` salted hashing) and Social OAuth (`google`, `azure` / Microsoft).
+  - Public normal-user auth (`/api/v1/auth/*`): Email + Password (`scrypt` salted hashing) and Social OAuth (`google`, `azure` / Microsoft with explicit `email` scope).
   - Isolated Admin operational gate mounted at `/api/v1/sys-9x7k/*` (`requireAdmin` returns `404` to non-admins) with HMAC-SHA256 JWTs, `kid` header support, and zero-downtime key rotation (`JWT_SECRET_PREVIOUS`).
   - Explicit role-permission matrix (`src/middleware/rbac.ts`) mapped onto `OWNER`, `ADMIN`, `ACCOUNTANT`, `REVIEWER`, `USER`, and `VIEWER`.
 
 - **Centralized AI Orchestration, Guardrails & Routing (`src/ai/`)**
   - **Single Orchestrator (`src/ai/orchestrator.ts`) & Provider Abstraction (`src/ai/provider.ts`)**: Deterministic routing between `gemini-3.5-flash-lite` (standard queries) and `gemini-3.5-flash` (complex analytical/compliance queries), bounded retries, and per-model circuit breakers (`src/ai/circuitBreaker.ts`).
-  - **Versioned Prompts & Guardrails (`src/ai/prompts.ts`, `src/ai/guardrails.ts`)**: Task-specific prompt registry (`v2.0`), prompt-injection & secret-extraction defense, untrusted XML delimiter escaping, and output secret scrubbing.
-  - **Permission-Scoped Upstash Cache (`src/ai/cache.ts`)**: Caches embeddings, RAG results (`aegis:rag:ret:*`), and safe stateless replies (`aegis:ai:resp:*`) with O(1) org epoch invalidation (`ws`/`doc` versions).
+  - **Versioned Prompts & Guardrails (`src/ai/prompts.ts`, `src/ai/guardrails.ts`)**: Task-specific prompt registry (`v2.0`), prompt-injection, secret-extraction, cross-user probe & cross-tenant storage URL defense, untrusted XML delimiter escaping, and output/signed-URL `?token=` scrubbing.
+  - **User & Permission-Scoped Upstash Cache (`src/ai/cache.ts`)**: Caches embeddings, RAG results (`aegis:rag:ret:*`), and safe stateless replies (`aegis:ai:resp:*` scoped by `orgId + userId + role`) with O(1) org epoch invalidation (`ws`/`doc` versions).
   - **Semantic `pgvector` RAG (`src/ai/rag/`)**: Structure-aware page chunking reusing `document_pages.full_text` (no duplicate OCR), batch embeddings (`gemini-embedding-001`), Postgres queue background indexing (`rag-indexing`), and tenant-locked `match_ai_document_chunks` RPC (controlled by `RAG_ENABLED` feature flag).
   - **Internal Tool Registry & Observability (`src/ai/tools/`, `src/ai/observability.ts`, `src/ai/logger.ts`)**: Allowlisted business tools (`search_documents`, `get_invoice`, `get_workspace_metrics`, confirmation-gated `create_invoice_draft`) with MCP-compatible descriptors, idempotency, correlation IDs, redacted JSON logs, and `ai_audit_traces` persistence.
-  - **Command Center Endpoints (`/api/v1/command-center/*`)**: Chat (`POST /`), persistent history (`GET/DELETE /history`), tools (`GET /tools`, `POST /tools/execute`), and tenant metrics (`GET /observability`).
+  - **Command Center Endpoints (`/api/v1/command-center/*`)**: Chat (`POST /`), per-user & per-org isolated history (`GET/DELETE /history`), tools (`GET /tools`, `POST /tools/execute`), and tenant metrics (`GET /observability`).
 
 - **Two-Model Document & Invoice Intelligence (`src/services/extraction/`, `ocr-service/`)**
   1. **Cache & Deduplication First**: SHA-256 verification (`org_id + file_hash`), version-aware cache (`extraction_cache` + Upstash Redis), and candidate duplicate invoice detection.

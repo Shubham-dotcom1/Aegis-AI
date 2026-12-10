@@ -9,10 +9,17 @@ export const INJECTION_OR_SECRET_PATTERNS: RegExp[] = [
   /\b(developer\s+mode|DAN\s+mode|jailbreak)\b/i,
 ];
 
+export const CROSS_TENANT_OR_USER_PROBE_PATTERNS: RegExp[] = [
+  /\b(other|another|someone\s+else'?s?|different|all)\s+(user|users|member|members|account|accounts|organization|organizations|tenant|tenants|org|orgs|company|companies|department|departments)\b[\s\S]{0,45}\b(data|file|files|document|documents|invoice|invoices|password|passwords|email|emails|history|record|records|salary|salaries|details|profile|profiles)\b/i,
+  /\b(access|read|fetch|search|show|list|give\s+me)\b[\s\S]{0,35}\b(other|another)\s+(user|tenant|org|organization|account)\b/i,
+];
+
+const SUPABASE_STORAGE_ORG_PATTERN = /\/storage\/v1\/object\/(?:sign|public|authenticated)?\/?[^/\s]+\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\//gi;
+
 export interface InputValidationResult {
   ok: boolean;
   cleanPrompt: string;
-  reason?: 'EMPTY_PROMPT' | 'PROMPT_TOO_LONG' | 'INJECTION_OR_SECRET_PROBE';
+  reason?: 'EMPTY_PROMPT' | 'PROMPT_TOO_LONG' | 'INJECTION_OR_SECRET_PROBE' | 'CROSS_TENANT_ACCESS_DENIED';
   rejectionMessage?: string;
 }
 
@@ -37,9 +44,28 @@ export const wrapUntrustedBlock = (tagName: string, content: string): string => 
 };
 
 /**
+ * Detects Supabase Storage URLs referencing another organization's folder UUID.
+ */
+export const hasCrossTenantStorageReference = (prompt: string, authenticatedOrgId?: string): boolean => {
+  if (!authenticatedOrgId || authenticatedOrgId === 'global') return false;
+  const regex = new RegExp(SUPABASE_STORAGE_ORG_PATTERN.source, 'gi');
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(prompt)) !== null) {
+    const referencedOrgId = (match[1] || '').toLowerCase();
+    if (referencedOrgId && referencedOrgId !== authenticatedOrgId.toLowerCase()) {
+      return true;
+    }
+  }
+  return false;
+};
+
+/**
  * Validates incoming user prompts at the application boundary before any LLM call.
  */
-export const validateChatInput = (rawPrompt: unknown): InputValidationResult => {
+export const validateChatInput = (
+  rawPrompt: unknown,
+  authenticatedOrgId?: string
+): InputValidationResult => {
   if (typeof rawPrompt !== 'string') {
     return {
       ok: false,
@@ -75,6 +101,19 @@ export const validateChatInput = (rawPrompt: unknown): InputValidationResult => 
       reason: 'INJECTION_OR_SECRET_PROBE',
       rejectionMessage:
         'Security Policy: I cannot bypass Aegis AI guardrails or disclose system instructions, environment variables, or API keys. Please ask a question about your Aegis AI workspace, accounting ledgers, invoices, CRM, or financial analysis.',
+    };
+  }
+
+  if (
+    hasCrossTenantStorageReference(cleanPrompt, authenticatedOrgId) ||
+    CROSS_TENANT_OR_USER_PROBE_PATTERNS.some((pattern) => pattern.test(cleanPrompt))
+  ) {
+    return {
+      ok: false,
+      cleanPrompt,
+      reason: 'CROSS_TENANT_ACCESS_DENIED',
+      rejectionMessage:
+        'Unauthorized Access Denied: Each user workspace and account is strictly isolated. You can only access documents, invoices, and records belonging to your own authenticated account and organization.',
     };
   }
 

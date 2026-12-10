@@ -47,6 +47,7 @@ test.pdf
 # Uploaded Files & Scratch Artifacts
 uploads/
 scratch/
+supabase/.temp/
 .antigravityignore
 
 # Editor Directories & OS Files

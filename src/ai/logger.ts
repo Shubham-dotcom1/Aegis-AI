@@ -16,10 +16,10 @@ const SECRET_VALUE_PATTERNS: RegExp[] = [
 export const newCorrelationId = (): string => crypto.randomUUID();
 
 /**
- * Redacts credentials, tokens, and API keys from any log string.
+ * Redacts credentials, tokens, signed URL query tokens, and API keys from any log string.
  */
 export const redactSensitiveText = (input: string): string => {
-  let out = input;
+  let out = input.replace(/(\?token=)[^&\s"'`]+/gi, '$1[REDACTED]');
   for (const pattern of SECRET_VALUE_PATTERNS) {
     out = out.replace(pattern, '[REDACTED]');
   }
