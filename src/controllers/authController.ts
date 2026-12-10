@@ -433,7 +433,8 @@ export const startOAuth = async (req: Request, res: Response): Promise<void> => 
       provider: provider as any,
       options: {
         redirectTo,
-        skipBrowserRedirect: true
+        skipBrowserRedirect: true,
+        ...(provider === 'azure' ? { scopes: 'email' } : {})
       }
     });
 
